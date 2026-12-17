@@ -104,7 +104,7 @@
           eine Spalte je Leg geteilt – benannt nach Station und ARR/DEP – und aus der
           hinterlegten Datenbank gefüllt. Nur Outstations bekommen eine Spalte, reine
           ZRH/GVA-Legs nicht. Stationen ohne Eintrag bleiben leer zum Selbstausfüllen.
-          Hinterlegt: BCN, LHR, FRA, AMS, HAM, BLQ, DUS, CAI, BER, OTP, CPH. Jeder Eintrag trägt ein Prüfdatum; ist es älter
+          Hinterlegt: 16 Stationen, siehe AOI-Block im Code. Jeder Eintrag trägt ein Prüfdatum; ist es älter
           als sechs Monate, erscheint in der Spalte rot <b>Last AOI Check &gt; 6 months ago</b>.
           Der Schriftgrad passt sich automatisch an, damit lange Listen nie abgeschnitten werden.
           Wird eine Station am selben Tag zweimal angeflogen, stehen ihre Details nur einmal.</li>
@@ -304,6 +304,23 @@ const AOI = {
           "DCL TOBT -30 min.",
           "TRPDR AUTO"]
   },
+  BUD: {
+    checked: "2026-11-25",
+    ARR: ["VMC: RNAV Y 31R could be assigned",
+          "31L slippery",
+          "After LDG immediately contact GND",
+          "T2A Ops",
+          "APN max 16 kt",
+          "No overrun at parking",
+          "Stand 44: ditch before final stop",
+          "SETI: caution stands 31, 32, 42-45",
+          "TRPDR STBY",
+          "APU 5 min. after"],
+    DEP: ["13L -> K intersection expected",
+          "CLR earliest 30 min. prior, latest EOBT/TOBT -20 min.",
+          "APU 30 min. prior",
+          "TRPDR AUTO"]
+  },
   CAI: {
     checked: "2026-10-10",
     ARR: ["220 kt below 4500 ft",
@@ -312,6 +329,59 @@ const AOI = {
           "160 til 5",
           "30 kt TWY / 15 kt APN"],
     DEP: ["Say REG and slot when requesting start-up"]
+  },
+  HAJ: {
+    checked: "2026-11-25",
+    ARR: ["Crossing CLR RWY 09C required",
+          "Start-up GND, push-back CLR with GND crew"],
+    DEP: ["APU 15 min. prior"]
+  },
+  LIS: {
+    checked: "2026-12-08",
+    ARR: ["Visual APP chart",
+          "APCH: cleared FL & STAR",
+          "Max 280 kt < FL285, 220 < FL70, 200 < 4000 ft",
+          "Max 180 @ IF, 160 til 4",
+          "Slope & downdraughts with NW wind RWY 02",
+          "Vacate 02 @ H4, 20 @ H1",
+          "Park accurately",
+          "Stands 114-117 upslope (SETI?)",
+          "TRPDR STBY",
+          "APU max 15 min. (except turnaround < 55 min.)"],
+    DEP: ["APU 30 min. before",
+          "DCL, then listening watch DLV",
+          "DCL EOBT -25 to -10",
+          "RWY 20: plan U5 intersection",
+          "RWY 02: M5 / N2"]
+  },
+  NAP: {
+    checked: "2026-10-30",
+    ARR: ["Stands 12-20, 52-57, 63, 65-67, 71-74: APU not allowed (noise)",
+          "SPD constraints on APCH chart",
+          "APU 20 min. after"],
+    DEP: ["When ready contact AD Operator on APN freq " +
+          "(call sign: GESAC Apron Management Office) to be released",
+          "APU earliest 60 min. before"]
+  },
+  WAW: {
+    checked: "2026-11-25",
+    ARR: ["Preferential RWYs: 33 / 11 / 15 / 29",
+          "APP -> TWR: callsign only",
+          "Preferred exits: 33 -> S1/S2, 11 -> N1",
+          "Turn-off N3: max 46 kt",
+          "APRON 3",
+          "M1/M2/M3 max 10 kt",
+          "TRPDR STBY"],
+    DEP: ["Preferential RWYs: 29 / 15 / 33 / 11",
+          "Intersections: 15 -> D2/S2/O1, 29 -> R, 33 -> H2",
+          "CLR 30 min. prior"]
+  },
+  WRO: {
+    checked: "2026-11-25",
+    ARR: ["RWY 29 preferential",
+          "Expect 7000 ft @ 25 NM TD",
+          "Downwind: 220 / min clean, whichever greater"],
+    DEP: []
   },
   OTP: {
     checked: "2026-10-22",
