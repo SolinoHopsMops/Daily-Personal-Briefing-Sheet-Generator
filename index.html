@@ -91,6 +91,14 @@
   <details class="card rev">
     <summary>Highlights of Revision</summary>
     <ol class="rev-list">
+      <li><b>Flüge über Mitternacht gehen nicht mehr verloren.</b> Schreibt der Feed die
+          Ankunft mit Tagesüberlauf (<b>0005+1</b>), wurde das Leg bisher stillschweigend
+          übersprungen. Zusätzlich meldet die Statuszeile jetzt jeden Eintrag, den die Seite
+          nicht versteht, statt ihn kommentarlos wegzulassen.</li>
+      <li><b>Sprechende Dateinamen:</b> Ein Flugtag heisst jetzt
+          <b>Briefing_2026-08-07_ZRH-LGW-ZRH-STR-ZRH.pdf</b>, eine Rotation
+          <b>Briefing_Rotation_2026-08-07_bis_2026-08-09_3-Tage.pdf</b>. Der Name hängt
+          auch am geöffneten PDF, und im Dokument selbst steht Datum und Route als Titel.</li>
       <li><b>Turnaround-Farben vierstufig:</b> unter 45 min rot, unter 50 min orange,
           ab 60 min hellgrün, dazwischen neutral.</li>
       <li><b>Start ausserhalb ZRH/GVA:</b> Die Kachelzeile mit Crew Briefing und Crewbus
@@ -100,16 +108,6 @@
       <li><b>Crew Call / Pick-up Times</b> neben dem Titel Cabin Briefing – nur an Tagen,
           an denen die Rotation ausserhalb von ZRH/GVA endet. Die Klammer mit den
           Stichworten im Titel ist entfallen.</li>
-      <li><b>Neuer Schalter „AOI essentials“:</b> Ist er aktiv, wird das Remarks-Feld in
-          eine Spalte je Leg geteilt – benannt nach Station und ARR/DEP – und aus der
-          hinterlegten Datenbank gefüllt. Nur Outstations bekommen eine Spalte, reine
-          ZRH/GVA-Legs nicht. Stationen ohne Eintrag bleiben leer zum Selbstausfüllen.
-          Hinterlegt: 16 Stationen, siehe AOI-Block im Code. Jeder Eintrag trägt ein Prüfdatum; ist es älter
-          als sechs Monate, erscheint in der Spalte rot <b>Last AOI Check &gt; 6 months ago</b>.
-          Der Schriftgrad passt sich automatisch an, damit lange Listen nie abgeschnitten werden.
-          Wird eine Station am selben Tag zweimal angeflogen, stehen ihre Details nur einmal.</li>
-      <li><b>Ziel GVA:</b> Kurzhinweis <b>APU: 88, 121, 123, 125, 127</b>, eingefügt in den
-          freien Rest der bestehenden Feldzeile – ohne zusätzliche Höhe.</li>
     </ol>
     <p class="note">Es werden die fünf jüngsten Änderungen gezeigt.</p>
   </details>
@@ -528,16 +526,21 @@ JNB:"ZA",NBO:"KE",GRU:"BR",EZE:"AR"
 /* ===========================================================================
    2  ICS PARSING
    =========================================================================== */
-const LEG_RX = /^([A-Z]{2}\s?\d{1,4}[A-Z]?)\s+([A-Z]{3})\s+(\d{4})\s+([A-Z]{3})\s+(\d{4})\s+(\S+)\s*\[([^\]]+)\]/;
+/* Die Zeiten dürfen einen Tagesüberlauf tragen ("0005+1", "0005 +1"):
+   Flüge über Mitternacht fielen sonst stillschweigend aus dem Raster. */
+const LEG_RX = /^([A-Z]{2}\s?\d{1,4}[A-Z]?)\s+([A-Z]{3})\s+(\d{4})(?:\s*[+-]\d)?\s+([A-Z]{3})\s+(\d{4})(?:\s*[+-]\d)?\s+(\S+)\s*\[([^\]]+)\]/;
+/* Sieht nach Flugnummer aus – für die Zählung nicht erkannter Einträge. */
+const LOOKS_LIKE_LEG = /^[A-Z]{2}\s?\d{2,4}[A-Z]?\s/;
 
 function parseICS(text){
   const t = text.replace(/\r\n/g,"\n").replace(/\r/g,"\n").replace(/\n[ \t]/g,"");
-  const legs = [];
+  const legs = [], skipped = [];
   for(const raw of t.split("BEGIN:VEVENT").slice(1)){
     const body = raw.split("END:VEVENT")[0];
     const f = n => { const m = body.match(new RegExp("^"+n+"[^:\\n]*:(.*)$","m")); return m?m[1].trim():""; };
-    const m = f("SUMMARY").match(LEG_RX);
-    if(!m) continue;
+    const sum = f("SUMMARY");
+    const m = sum.match(LEG_RX);
+    if(!m){ if(LOOKS_LIKE_LEG.test(sum)) skipped.push(sum.slice(0,40)); continue; }
     const stdU = icsDate(f("DTSTART"));
     if(!stdU) continue;
     const staU = icsDate(f("DTEND")) || stdU;
@@ -552,6 +555,7 @@ function parseICS(text){
   }
   legs.sort((a,b)=>a.stdU-b.stdU);
   legs.forEach((l,i)=>{ l.ass = assStatus(l, i>0?legs[i-1]:null); });
+  legs.skipped = skipped;
   return legs;
 }
 function icsDate(v){
@@ -1164,13 +1168,48 @@ function buildPDF(legs, answers, into, aoi){
    4  UI
    =========================================================================== */
 const $ = id => document.getElementById(id);
-let duties=[], sel=0, lastBlob=null, lastUrl="", lastName="", warnCut=false, warnPast=false, stamp="";
+let duties=[], sel=0, lastBlob=null, lastUrl="", lastName="", warnCut=false, warnPast=false, warnSkip=null, stamp="";
 
 const say=(msg,cls="")=>{ const s=$("status"); s.textContent=msg; s.className=cls; };
 const store=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
 const load =k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
 
 const dayKey = d => d.toISOString().slice(0,10);
+
+/* Route als Stationsfolge, lange Tage gekürzt: ZRH-LGW-ZRH-STR-ZRH */
+function routeOf(legs){
+  const st=[legs[0].from];
+  for(const l of legs) if(st[st.length-1]!==l.to) st.push(l.to);
+  if(st.length<=6) return st.join("-");
+  /* Langer Tag: Basis plus die angeflogenen Outstations, das sagt mehr
+     als eine abgeschnittene Kette. */
+  const out=[...new Set(st.slice(1).filter(x=>x!==st[0]))];
+  return st[0]+"_"+out.join("-");
+}
+/* Dateiname eines Flugtages: Briefing_2026-08-07_ZRH-LGW-ZRH-STR-ZRH.pdf */
+function dayFileName(legs){
+  return "Briefing_"+dayKey(legs[0].stdLocal)+"_"+routeOf(legs)+".pdf";
+}
+/* Dateiname einer Rotation: Briefing_Rotation_2026-08-09_bis_2026-08-12_4-Tage.pdf */
+function rotFileName(chain){
+  return "Briefing_Rotation_"+dayKey(duties[chain[0]][0].stdLocal)
+       + "_bis_"+dayKey(duties[chain[chain.length-1]][0].stdLocal)
+       + "_"+chain.length+"-Tage.pdf";
+}
+/* Dokumenttitel im PDF – danach benennt der Safari-Betrachter den Tab und
+   die iOS-Sicherung, wenn kein Dateiname mitgegeben werden kann. */
+function stampDoc(doc, title){
+  if(doc && doc.setProperties) doc.setProperties({
+    title: title, subject: "Daily Briefing Sheet", creator: "Daily Briefing Sheet Generator"
+  });
+}
+/* Blob als benannte Datei öffnen – der Name hängt dann am Objekt, nicht nur
+   die zufällige Blob-Kennung. */
+function openNamed(blob, name){
+  const url=URL.createObjectURL(new File([blob], name, {type:"application/pdf"}));
+  window.open(url,"_blank");
+  return url;
+}
 
 function peek(t){
   const p=(t||"").trim().replace(/\s+/g," ").slice(0,60);
@@ -1205,6 +1244,7 @@ function ingest(text,src){
   }
   const legs=parseICS(text);
   if(!legs.length){ say("Feed gelesen, aber keine Flüge darin gefunden.","err"); return false; }
+  warnSkip = (legs.skipped && legs.skipped.length) ? legs.skipped : null;
   const allDuties=groupDuties(legs);
   store("ics",text);
   if(src.indexOf("zuletzt")<0) store("ics_at", new Date().toISOString());
@@ -1288,19 +1328,23 @@ function makePDF(){
   if(!duties.length) return;
   try{
     const doc=buildPDF(duties[sel], answers(), undefined, $("aoi").checked);
-    lastName="Briefing_"+dayKey(duties[sel][0].stdLocal)+".pdf";
+    const legs=duties[sel];
+    stampDoc(doc, "Daily Briefing Sheet  "+dayKey(legs[0].stdLocal)+"  ·  "+routeOf(legs));
+    lastName=dayFileName(legs);
     lastBlob=doc.output("blob");
     if(lastUrl) try{ URL.revokeObjectURL(lastUrl); }catch(e){}
-    lastUrl=URL.createObjectURL(lastBlob);
+    lastUrl=URL.createObjectURL(new File([lastBlob], lastName, {type:"application/pdf"}));
     $("btnShare").classList.remove("hidden");
     $("btnOpen").classList.remove("hidden");
     const chain=chainOf(sel);
     $("btnRot").classList.toggle("hidden", chain.length<2);
     $("btnRot").textContent=`Ganze Rotation anzeigen (${chain.length} Tage)`;
-    say("PDF für "+lastName.slice(9,19)+" bereit · Roster-Stand "+stamp
+    say("PDF für "+dayKey(legs[0].stdLocal)+" bereit · Roster-Stand "+stamp
         +(warnCut?" · ACHTUNG: Roster kam unvollständig an, spätere Flugtage können fehlen.":"")
-        +(warnPast?" · ACHTUNG: Der Roster enthält nur vergangene Flugtage.":""),
-        (warnCut||warnPast)?"err":"ok");
+        +(warnPast?" · ACHTUNG: Der Roster enthält nur vergangene Flugtage.":"")
+        +(warnSkip?" · ACHTUNG: "+warnSkip.length+" Eintrag/Einträge nicht verstanden und NICHT auf dem Blatt: "
+                   +warnSkip.join(" | "):""),
+        (warnCut||warnPast||warnSkip)?"err":"ok");
   }catch(e){ say("PDF fehlgeschlagen: "+e.message,"err"); }
 }
 $("aoi").onchange=()=>{ store("aoi", $("aoi").checked?"1":"0"); makePDF(); };
@@ -1320,10 +1364,10 @@ $("btnRot").onclick=()=>{
     }
     const from=dayKey(duties[chain[0]][0].stdLocal);
     const to=dayKey(duties[chain[chain.length-1]][0].stdLocal);
-    const blob=doc.output("blob");
-    const url=URL.createObjectURL(blob);
-    window.open(url,"_blank");
-    say(`Rotation ${from} bis ${to} · ${chain.length} Seiten`,"ok");
+    const name=rotFileName(chain);
+    stampDoc(doc, "Briefing Rotation  "+from+" bis "+to+"  ·  "+chain.length+" Tage");
+    openNamed(doc.output("blob"), name);
+    say(`${name} · ${chain.length} Seiten`,"ok");
   }catch(e){ say("Rotation fehlgeschlagen: "+e.message,"err"); }
 };
 
