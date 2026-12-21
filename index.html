@@ -91,6 +91,12 @@
   <details class="card rev">
     <summary>Highlights of Revision</summary>
     <ol class="rev-list">
+      <li><b>Deadheads bekommen keine AOI-Spalte mehr.</b> Das Remarks-Feld zeigt nur noch
+          Stationen, die selbst geflogen werden; der übrige Platz verteilt sich auf die
+          restlichen Spalten.</li>
+      <li><b>Bodenzeiten rund um Deadheads werden mitgefärbt:</b> <b>GROUND</b> folgt jetzt
+          denselben Schwellen wie ein Turnaround – unter 45 min rot, unter 50 min orange,
+          ab 60 min hellgrün.</li>
       <li><b>Flüge über Mitternacht gehen nicht mehr verloren.</b> Schreibt der Feed die
           Ankunft mit Tagesüberlauf (<b>0005+1</b>), wurde das Leg bisher stillschweigend
           übersprungen. Zusätzlich meldet die Statuszeile jetzt jeden Eintrag, den die Seite
@@ -101,13 +107,6 @@
           auch am geöffneten PDF, und im Dokument selbst steht Datum und Route als Titel.</li>
       <li><b>Turnaround-Farben vierstufig:</b> unter 45 min rot, unter 50 min orange,
           ab 60 min hellgrün, dazwischen neutral.</li>
-      <li><b>Start ausserhalb ZRH/GVA:</b> Die Kachelzeile mit Crew Briefing und Crewbus
-          entfällt komplett. <b>Pick-up Time</b> steht stattdessen als erstes Feld in der
-          Schnellfeldreihe, <b>Brf Room</b> fällt weg. Remarks wächst dadurch von 57 auf
-          73 mm, Cabin Briefing von 19 auf 24 mm.</li>
-      <li><b>Crew Call / Pick-up Times</b> neben dem Titel Cabin Briefing – nur an Tagen,
-          an denen die Rotation ausserhalb von ZRH/GVA endet. Die Klammer mit den
-          Stichworten im Titel ist entfallen.</li>
     </ol>
     <p class="note">Es werden die fünf jüngsten Änderungen gezeigt.</p>
   </details>
@@ -293,6 +292,16 @@ const AOI = {
           "TRPDR STBY"],
     DEP: ["TRPDR AUTO"]
   },
+  ATH: {
+    checked: "2026-12-19",
+    ARR: ["RWY 03 preferential up to TW 5",
+          "220 kt at 5000 ft, when established on final APCH or until 14 NM, whichever first",
+          "180 kt at 8 NM, 160 kt at 6 NM",
+          "APU 15 min. after"],
+    DEP: ["APU 15 min. before",
+          "CLR earliest 10 min. prior ENG start",
+          "Intersection request before taxiing"]
+  },
   BER: {
     checked: "2026-10-22",
     ARR: ["Stop line genau beachten",
@@ -333,6 +342,20 @@ const AOI = {
     ARR: ["Crossing CLR RWY 09C required",
           "Start-up GND, push-back CLR with GND crew"],
     DEP: ["APU 15 min. prior"]
+  },
+  LGW: {
+    checked: "2026-12-19",
+    ARR: ["Gatwick Fire 121.605",
+          "After HLD 210-220, turning final 160-180, established 160 til 4",
+          "26: TURB with S/SW winds",
+          "No CLR needed to cross/enter 08L/26R",
+          "TRPDR STBY",
+          "APU 10 min. after"],
+    DEP: ["APU 15 min. before",
+          "TRPDR AUTO",
+          "'START OF RWY' sign RWY 26R",
+          "Report SID, actual and cleared ALT",
+          "ATC challenges altimeter setting on DEP"]
   },
   LIS: {
     checked: "2026-12-08",
@@ -447,6 +470,7 @@ function aoiStale(code){
 function aoiColumns(legs){
   const out=[], seen=new Set();
   for(const l of legs){
+    if(l.passive) continue;        /* Deadhead: kein eigener Remarks-Abschnitt */
     let col=null;
     if(!HUBS.includes(l.to))
       col={title:`${l.to} ARR`,   items:((AOI[l.to]||{}).ARR)||[],   stale:aoiStale(l.to)};
@@ -1008,11 +1032,14 @@ function buildPDF(legs, answers, into, aoi){
         const own = !prev.passive && !l.passive;   /* echter A/C-Turnaround */
         let bh, base, lw;
         const valTxt=`${dur(gap)}  ·  ${l.from}`;
-        if(own && (gap<TURN_ORANGE || gap>=TURN_GREEN)){
+        /* Bodenzeit vor oder nach einem Deadhead heisst GROUND, wird aber
+           nach denselben Schwellen eingefärbt wie ein echter Turnaround. */
+        const word = own ? "TURNAROUND" : "GROUND";
+        if(gap<TURN_ORANGE || gap>=TURN_GREEN){
           let bg,edge,ink,ttl;
-          if(gap<TURN_RED)           { bg=RED_BG; edge=RED_EDGE; ink=RED_INK; ttl="MINIMUM TURNAROUND"; }
-          else if(gap<TURN_ORANGE)   { bg=ORA_BG; edge=ORA_EDGE; ink=ORA_INK; ttl="TIGHT TURNAROUND"; }
-          else                       { bg=GRN_BG; edge=GRN_EDGE; ink=GRN_INK; ttl="TURNAROUND"; }
+          if(gap<TURN_RED)           { bg=RED_BG; edge=RED_EDGE; ink=RED_INK; ttl="MINIMUM "+word; }
+          else if(gap<TURN_ORANGE)   { bg=ORA_BG; edge=ORA_EDGE; ink=ORA_INK; ttl="TIGHT "+word; }
+          else                       { bg=GRN_BG; edge=GRN_EDGE; ink=GRN_INK; ttl=word; }
           bh=4.4; base=y+bh-1.3;
           /* Farbfeld nur unter Titel, Zeit und Ort – nicht über die ganze Zeile */
           doc.setFont("helvetica","bold"); doc.setFontSize(6.2);
@@ -1023,7 +1050,7 @@ function buildPDF(legs, answers, into, aoi){
           doc.setFont("helvetica","bold"); doc.setFontSize(6.2); doc.setTextColor(...ink);
         } else {
           bh=3.8; base=y+bh-1.2;
-          lw=lab(X0+2.0,base, own?"TURNAROUND":"GROUND", 5.8, SOFT, SP.q);
+          lw=lab(X0+2.0,base, word, 5.8, SOFT, SP.q);
           doc.setFont("helvetica","normal"); doc.setFontSize(5.8); doc.setTextColor(...SOFT);
         }
         doc.text(valTxt, X0+2.0+lw+2.5, base);
