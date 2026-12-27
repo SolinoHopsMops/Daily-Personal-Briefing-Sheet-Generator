@@ -91,6 +91,9 @@
   <details class="card rev">
     <summary>Highlights of Revision</summary>
     <ol class="rev-list">
+      <li><b>Ex Nightstop von Outstation zu Outstation:</b> das erste Leg hat jetzt
+          <b>zwei</b> CUT-FREQ-Felder, beschriftet mit Abflug- und Zielstation. Nebenbei
+          behoben: das Peak-Kennzeichen lag bisher bis zu 4 mm auf der CUT-FREQ-Linie.</li>
       <li><b>DEP-Abschnitte neu geordnet:</b> APU-Beschränkungen und
           Clearance-Angaben (CLR, DCL, DLV) stehen zuoberst, jeweils in einem eigenen
           Kasten ohne Überschrift. Alles Übrige folgt darunter als Liste.</li>
@@ -101,10 +104,6 @@
       <li><b>Bodenzeiten rund um Deadheads werden mitgefärbt:</b> <b>GROUND</b> folgt jetzt
           denselben Schwellen wie ein Turnaround – unter 45 min rot, unter 50 min orange,
           ab 60 min hellgrün.</li>
-      <li><b>Flüge über Mitternacht gehen nicht mehr verloren.</b> Schreibt der Feed die
-          Ankunft mit Tagesüberlauf (<b>0005+1</b>), wurde das Leg bisher stillschweigend
-          übersprungen. Zusätzlich meldet die Statuszeile jetzt jeden Eintrag, den die Seite
-          nicht versteht, statt ihn kommentarlos wegzulassen.</li>
     </ol>
     <p class="note">Es werden die fünf jüngsten Änderungen gezeigt.</p>
   </details>
@@ -1165,11 +1164,19 @@ function buildPDF(legs, answers, into, aoi){
       fx=cbox(fx,fy-2.1,"SPEC. COND.",2.9);
     }
     /* CUT-Frequenz: bei Landung ausserhalb ZRH/GVA – und nach einem Nightstop
-       ausserhalb auch auf dem ersten Leg, für die Freigabe am Abflugort */
+       ausserhalb auch auf dem ersten Leg, für die Freigabe am Abflugort.
+       Führt das erste Leg von einer Outstation zur nächsten, sind es zwei
+       verschiedene Frequenzen und deshalb zwei beschriftete Felder. */
     const exNightstop = idx===0 && !HUBS.includes(l.from) && !l.passive;
-    if(needArr || exNightstop){
+    if(exNightstop && needArr){
+      fx+=lab(fx,fy,"CUT-FREQ "+l.from,5.8,SOFT,SP.s)+1.4;
+      wline(fx,fy+0.3,15.0); fx+=15.0+4.0;
+      fx+=lab(fx,fy,"CUT-FREQ "+l.to,5.8,SOFT,SP.s)+1.4;
+      wline(fx,fy+0.3,15.0); fx+=15.0;
+    } else if(needArr || exNightstop){
       fx+=lab(fx,fy,"CUT-FREQ",5.8,SOFT,SP.s)+1.4;
-      wline(fx,fy+0.3,15.0);
+      wline(fx,fy+0.3,15.0); fx+=15.0;   /* Position mitzählen, sonst rechnet
+                                            das Peak-Kennzeichen mit zu viel Platz */
     }
     /* Peak Time in ZRH: rechtsbündig am Ende der Feldzeile A */
     const pk=peakState(l);
