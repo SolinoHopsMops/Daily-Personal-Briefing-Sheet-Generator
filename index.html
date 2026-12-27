@@ -91,6 +91,10 @@
   <details class="card rev">
     <summary>Highlights of Revision</summary>
     <ol class="rev-list">
+      <li><b>DEP-Abschnitte neu geordnet:</b> APU-Beschränkungen und
+          Clearance-Angaben (CLR, DCL, DLV) stehen zuoberst, jeweils in einem eigenen
+          Kasten ohne Überschrift. Alles Übrige folgt darunter als Liste.</li>
+      <li><b>TRPDR AUTO entfällt überall</b> – nur <b>TRPDR STBY</b> bleibt stehen.</li>
       <li><b>Deadheads bekommen keine AOI-Spalte mehr.</b> Das Remarks-Feld zeigt nur noch
           Stationen, die selbst geflogen werden; der übrige Platz verteilt sich auf die
           restlichen Spalten.</li>
@@ -101,12 +105,6 @@
           Ankunft mit Tagesüberlauf (<b>0005+1</b>), wurde das Leg bisher stillschweigend
           übersprungen. Zusätzlich meldet die Statuszeile jetzt jeden Eintrag, den die Seite
           nicht versteht, statt ihn kommentarlos wegzulassen.</li>
-      <li><b>Sprechende Dateinamen:</b> Ein Flugtag heisst jetzt
-          <b>Briefing_2026-08-07_ZRH-LGW-ZRH-STR-ZRH.pdf</b>, eine Rotation
-          <b>Briefing_Rotation_2026-08-07_bis_2026-08-09_3-Tage.pdf</b>. Der Name hängt
-          auch am geöffneten PDF, und im Dokument selbst steht Datum und Route als Titel.</li>
-      <li><b>Turnaround-Farben vierstufig:</b> unter 45 min rot, unter 50 min orange,
-          ab 60 min hellgrün, dazwischen neutral.</li>
     </ol>
     <p class="note">Es werden die fünf jüngsten Änderungen gezeigt.</p>
   </details>
@@ -218,7 +216,6 @@ const AOI = {
     DEP: ["Pref. TKOF 24L",
           "CLRNCE TOBT -30 min.",
           "APU 6 min. before",
-          "TRPDR AUTO",
           "Autoswitch active: 2000 ft -> BCN APP"]
   },
   LHR: {
@@ -230,8 +227,7 @@ const AOI = {
           "Speeds: 220 HLD-Int, 180 base, 160 til 4",
           "TRPDR STBY"],
     DEP: ["Clearance EOBT -25 min.",
-          "APU 15 min.",
-          "TRPDR AUTO"]
+          "APU 15 min."]
   },
   FRA: {
     checked: "2026-10-02",
@@ -247,8 +243,7 @@ const AOI = {
     DEP: ["Request en-route clearance (or start-up as well)",
           "Clearance TOBT -30 min.",
           "APU 5 min. before",
-          "Monitor DLV from TOBT -5",
-          "TRPDR AUTO"]
+          "Monitor DLV from TOBT -5"]
   },
   AMS: {
     checked: "2026-10-02",
@@ -281,7 +276,6 @@ const AOI = {
           "APU imm. off"],
     DEP: ["TKOF R33 standard with intersection M (B5)",
           "CLRNCE 30 min prior; state only en-route CLRNCE if wished so",
-          "TRPDR AUTO",
           "APU: 8 before pier / 5 remote",
           "2000 ft: ctct BREMEN"]
   },
@@ -290,7 +284,7 @@ const AOI = {
     ARR: ["SPDs: 200 intercept / 12 NM, 180 @ 9 NM, 160 @ 5 NM",
           "Exit 12 via J / G",
           "TRPDR STBY"],
-    DEP: ["TRPDR AUTO"]
+    DEP: []
   },
   ATH: {
     checked: "2026-12-19",
@@ -308,8 +302,7 @@ const AOI = {
           "TRPDR STBY"],
     DEP: ["ALT constraints SID",
           "En-route CLR only",
-          "DCL TOBT -30 min.",
-          "TRPDR AUTO"]
+          "DCL TOBT -30 min."]
   },
   BUD: {
     checked: "2026-11-25",
@@ -325,8 +318,7 @@ const AOI = {
           "APU 5 min. after"],
     DEP: ["13L -> K intersection expected",
           "CLR earliest 30 min. prior, latest EOBT/TOBT -20 min.",
-          "APU 30 min. prior",
-          "TRPDR AUTO"]
+          "APU 30 min. prior"]
   },
   CAI: {
     checked: "2026-10-10",
@@ -352,7 +344,6 @@ const AOI = {
           "TRPDR STBY",
           "APU 10 min. after"],
     DEP: ["APU 15 min. before",
-          "TRPDR AUTO",
           "'START OF RWY' sign RWY 26R",
           "Report SID, actual and cleared ALT",
           "ATC challenges altimeter setting on DEP"]
@@ -420,15 +411,31 @@ const AOI = {
           "Advise if ice shedding needed",
           "RWY 06: intersection E",
           "Report SID @ Praha Radar",
-          "OKG level restriction",
-          "TRPDR AUTO"]
+          "OKG level restriction"]
+  },
+  OPO: {
+    checked: "2026-12-20",
+    ARR: ["Max 220 kt below 7000 ft, max 200 kt below 4000 ft",
+          "Max 180 kt IF",
+          "160 kt at 4 NM",
+          "RNP 35: PAPI 3 white / 1 red",
+          "Slope",
+          "Standard taxi routes published",
+          "TRPDR STBY",
+          "APU 5 min. after"],
+    DEP: ["Intersections: RWY 17 -> E5 / G, RWY 35 -> C / D",
+          "Standard taxi routes published",
+          "No APU start during refuelling",
+          "ENG start after pushback when positioned in breakaway area "
+          + "(white triangles near centerline)",
+          "DLV 10 min. before",
+          "APU 10 min. before"]
   },
   OTP: {
     checked: "2026-10-22",
     ARR: ["TRPDR STBY"],
     DEP: ["CLR 20 min. prior EOBT / 35 min. prior CTOT",
-          "APU 30 min. prior",
-          "TRPDR AUTO"]
+          "APU 30 min. prior"]
   },
   CPH: {
     checked: "2026-10-29",
@@ -440,8 +447,7 @@ const AOI = {
     DEP: ["CLR 30 min. prior TOBT",
           "04R / 22L",
           "APU 5 min. prior TOBT",
-          "Login EKDK before TKOF",
-          "TRPDR AUTO"]
+          "Login EKDK before TKOF"]
   },
   DUS: {
     checked: "2026-10-02",
@@ -452,8 +458,7 @@ const AOI = {
     DEP: ["APU 30 min. before",
           "Expect 05R / 23L",
           "En-route request only (if wished so)",
-          "DCL TOBT -30 min.",
-          "TRPDR AUTO"]
+          "DCL TOBT -30 min."]
   }
 };
 
@@ -784,6 +789,22 @@ function buildPDF(legs, answers, into, aoi){
     return x-2.2;
   };
   /* Remarks mit einer Spalte je Leg, gefüllt aus der AOI-Datenbank */
+  /* DEP-Spalten: APU-Beschränkungen und Clearance-Angaben stehen zuoberst,
+     jeweils in einem eigenen Kasten. Der Kasten braucht keine Überschrift –
+     die Angabe nennt sich selbst. Alles Übrige folgt darunter als Liste. */
+  const APU_RX = /\bAPU\b/i;
+  const CLR_RX = /\b(DLV|DCL|CLR|CLRNCE|CLEARANCE|EOBT|CTOT|TOBT)\b|EN-ROUTE/i;
+  const depGroups = col => {
+    if(!/ DEP$/.test(col.title)) return {apu:[], clr:[], rest:col.items};
+    const apu=[], clr=[], rest=[];
+    for(const it of col.items){
+      if(APU_RX.test(it))      apu.push(it);
+      else if(CLR_RX.test(it)) clr.push(it);
+      else                     rest.push(it);
+    }
+    return {apu, clr, rest};
+  };
+
   const colBox=(x,yTop,w,h,cols)=>{
     doc.setLineWidth(0.317); doc.setDrawColor(...INK); doc.rect(x,yTop,w,h,"S");
     const head=4.4;
@@ -801,16 +822,29 @@ function buildPDF(legs, answers, into, aoi){
       if(line) out.push(line);
       return out;
     };
+    const PAD=0.55, GAP=1.0, asc=sz=>sz*0.254;
+    /* Höhe, die eine Spalte bei diesem Schriftgrad braucht – in mm,
+       weil die Kästen eigene Abstände mitbringen. */
+    const needMM=(col,sz,ld)=>{
+      const g=depGroups(col);
+      let mm = col.stale ? ld*1.2 : 0;
+      for(const grp of [g.apu,g.clr]){
+        if(!grp.length) continue;
+        const L=grp.reduce((a,it)=>a+wrapAt(it,cw-4.6,sz).length,0);
+        mm += (L-1)*ld + PAD + GAP + asc(sz);
+      }
+      for(const it of g.rest) mm += wrapAt(it,cw-5.4,sz).length*ld;
+      return mm;
+    };
     /* Schriftgrad so wählen, dass die längste Spalte vollständig hineinpasst */
     let size=5.2, lead=2.4;
     for(const cand of [5.2,5.0,4.8,4.6,4.4,4.2]){
       const ld=cand/5.2*2.4;
-      const need=Math.max(...cols.map(c=>
-        (c.stale?1.2:0) + c.items.reduce((a,it)=>a+wrapAt(it,cw-5.4,cand).length,0)));
-      if(yTop+head+7.0 + need*ld <= yTop+h-1.4){ size=cand; lead=ld; break; }
       size=cand; lead=ld;
+      if(yTop+head+7.0 + Math.max(...cols.map(c=>needMM(c,cand,ld))) <= yTop+h-1.4) break;
     }
     const wrap=(t,maxW)=>wrapAt(t,maxW,size);
+    const bottom=yTop+h-1.4;
     for(let i=0;i<n;i++){
       const cx=x+i*cw;
       if(i){ doc.setDrawColor(...RULE); doc.setLineWidth(0.141); doc.line(cx,yTop+head,cx,yTop+h); }
@@ -820,10 +854,23 @@ function buildPDF(legs, answers, into, aoi){
         lab(cx+1.6,yy,"Last AOI Check > "+AOI_MAX_AGE_MONTHS+" months ago",size,RED,0.04);
         yy+=lead*1.2;
       }
-      for(const it of cols[i].items){
+      const g=depGroups(cols[i]);
+      for(const grp of [g.apu,g.clr]){
+        if(!grp.length) continue;
+        const lines=[];
+        for(const it of grp) for(const ln of wrap(it,cw-4.6)) lines.push(ln);
+        const top=yy-asc(size)-PAD;
+        const bh=(lines.length-1)*lead + asc(size) + 2*PAD;
+        if(top+bh>bottom) break;
+        doc.setDrawColor(...RULE); doc.setLineWidth(0.176);
+        doc.rect(cx+1.2, top, cw-2.8, bh, "S");
+        for(const ln of lines){ lab(cx+2.2,yy,ln,size,INK,0.04); yy+=lead; }
+        yy = top+bh+GAP+asc(size);
+      }
+      for(const it of g.rest){
         const lines=wrap(it, cw-5.4);
         lines.forEach((ln,k)=>{
-          if(yy>yTop+h-1.4) return;
+          if(yy>bottom) return;
           if(k===0) lab(cx+1.6,yy,"-",size,SOFT,0.04);
           lab(cx+3.4,yy,ln,size,SOFT,0.04);   /* Folgezeilen eingerückt */
           yy+=lead;
